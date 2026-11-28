@@ -21,6 +21,7 @@ from .constants import (
   SERVER_INFO_URL,
   SERVER_STATUS_ENDPOINT,
   TELEMETRY_ENDPOINT,
+  HEALTH_ENDPOINT,
   NIGHTS_ENDPOINT,
   SERVICES_ENDPOINT,
   SETTINGS_ENDPOINT,
@@ -188,6 +189,19 @@ class FreeSleepAPI:
     """
     url = f'{self.host}{TELEMETRY_ENDPOINT}'
     log.debug(f'Fetching telemetry from device at "{url}".')
+
+    return await self.get(url)
+
+  async def fetch_health(self) -> dict[str, Any]:
+    """
+    Fetch the Pod health summary: overall status, components against their
+    normal values, maintenance reminders and events. Needs the personal
+    free-sleep fork.
+
+    :return: The health summary.
+    """
+    url = f'{self.host}{HEALTH_ENDPOINT}'
+    log.debug(f'Fetching Pod health from device at "{url}".')
 
     return await self.get(url)
 

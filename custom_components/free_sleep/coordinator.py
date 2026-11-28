@@ -34,6 +34,7 @@ class PodState(TypedDict):
   schedules: dict[PodSide, Any]     # Full weekly schedule per side
   telemetry: dict[str, Any]         # /api/telemetry snapshot (personal fork; {} if unavailable)
   nights: dict[PodSide, Any]        # Nightly summaries per side, newest first ([] if unavailable)
+  health: dict[str, Any]            # /api/health summary (personal fork; {} if unavailable)
 
 
 class FirmwareState(TypedDict):
@@ -141,11 +142,12 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       self.api.fetch_telemetry(),
       self.api.fetch_nights('left'),
       self.api.fetch_nights('right'),
+      self.api.fetch_health(),
       return_exceptions=True,
     )
     (
       sleep_left_raw, sleep_right_raw, server_status_raw, schedules_raw,
-      telemetry_raw, nights_left_raw, nights_right_raw,
+      telemetry_raw, nights_left_raw, nights_right_raw, health_raw,
     ) = optional
 
     def _safe(val: Any, default: Any) -> Any:
@@ -168,6 +170,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       schedules=_safe(schedules_raw, {}),
       telemetry=_safe(telemetry_raw, {}),
       nights={'left': _safe(nights_left_raw, []), 'right': _safe(nights_right_raw, [])},
+      health=_safe(health_raw, {}),
     )
 
   def is_vitals_valid(self, side: PodSide, grace_minutes: int = 5) -> bool:

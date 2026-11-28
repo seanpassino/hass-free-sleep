@@ -19,6 +19,7 @@ SLEEP_ENDPOINT: Final = '/api/metrics/sleep'
 SERVER_STATUS_ENDPOINT: Final = '/api/serverStatus'
 TELEMETRY_ENDPOINT: Final = '/api/telemetry'
 NIGHTS_ENDPOINT: Final = '/api/metrics/nights'
+HEALTH_ENDPOINT: Final = '/api/health'
 
 SERVER_INFO_URL: Final = 'https://raw.githubusercontent.com/seanpassino/free-sleep/refs/heads/seanpasino/personal/server/src/serverInfo.json'
 

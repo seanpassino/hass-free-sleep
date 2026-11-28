@@ -45,6 +45,12 @@
       },
       "pump_problem": {
         "name": "Pump Problem"
+      },
+      "health_problem": {
+        "name": "Health Problem"
+      },
+      "maintenance_due": {
+        "name": "Maintenance Due"
       }
     },
     "button": {
@@ -146,6 +152,15 @@
       },
       "last_night_bed_average": {
         "name": "Last Night Bed Average"
+      },
+      "maintenance_insert_due": {
+        "name": "Maintenance Insert Due"
+      },
+      "hub_dusting_due": {
+        "name": "Hub Dusting Due"
+      },
+      "last_water_change": {
+        "name": "Last Water Change"
       }
     },
     "switch": {

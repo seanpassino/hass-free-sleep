@@ -7,7 +7,7 @@ for the Free Sleep Pod integration.
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from aioesphomeapi import SensorStateClass
@@ -79,6 +79,20 @@ def _get(data: dict[str, Any] | None, *path: str) -> Any:
       return None
     data = data.get(key)
   return data
+
+
+def _maintenance(data: dict[str, Any], item: str) -> dict[str, Any] | None:
+  for m in (data.get('health') or {}).get('maintenance', []):
+    if m.get('id') == item:
+      return m
+  return None
+
+
+def _date(value: Any) -> date | None:
+  try:
+    return date.fromisoformat(value) if isinstance(value, str) else None
+  except ValueError:
+    return None
 
 
 def _percent(fraction: Any) -> float | None:
@@ -166,6 +180,30 @@ POD_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     entity_category=EntityCategory.DIAGNOSTIC,
     suggested_display_precision=1,
     get_value=lambda data: _get(data.get('telemetry'), 'system', 'storageFreeGB'),
+  ),
+  FreeSleepSensorDescription(
+    name='Maintenance Insert Due',
+    key='maintenance_insert_due',
+    translation_key='maintenance_insert_due',
+    device_class=SensorDeviceClass.DATE,
+    icon='mdi:water-check',
+    get_value=lambda data: _date(_get(_maintenance(data, 'insert'), 'nextDue')),
+  ),
+  FreeSleepSensorDescription(
+    name='Hub Dusting Due',
+    key='hub_dusting_due',
+    translation_key='hub_dusting_due',
+    device_class=SensorDeviceClass.DATE,
+    icon='mdi:fan',
+    get_value=lambda data: _date(_get(_maintenance(data, 'hubDust'), 'nextDue')),
+  ),
+  FreeSleepSensorDescription(
+    name='Last Water Change',
+    key='last_water_change',
+    translation_key='last_water_change',
+    device_class=SensorDeviceClass.DATE,
+    icon='mdi:water-sync',
+    get_value=lambda data: _date(_get(_maintenance(data, 'water'), 'lastDone', 'date')),
   ),
 )
 

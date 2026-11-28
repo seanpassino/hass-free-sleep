@@ -51,6 +51,53 @@ class FreeSleepBinarySensorDescription(BinarySensorEntityDescription):
   icon_off: str | None = None
 
   get_value: Callable[[dict[str, Any]], bool | None] | None = None
+  get_attributes: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None
+
+
+_ATTENTION_STATES = ('soon', 'due', 'overdue')
+
+
+def _health_problem(data: dict[str, Any]) -> bool | None:
+  """True when any Pod health component needs a look (None without /api/health)."""
+  components = (data.get('health') or {}).get('components')
+  if not components:
+    return None
+  return any(c.get('state') == 'warn' for c in components)
+
+
+def _health_attributes(data: dict[str, Any]) -> dict[str, Any] | None:
+  health = data.get('health') or {}
+  if not health:
+    return None
+  return {
+    'headline': health.get('headline'),
+    'summary': health.get('subline'),
+    'issues': [
+      f"{c['name']}: {issue}" for c in health.get('components', []) for issue in c.get('issues', [])
+    ],
+  }
+
+
+def _maintenance_due(data: dict[str, Any]) -> bool | None:
+  """True while a maintenance reminder is showing (due soon, due or overdue)."""
+  items = (data.get('health') or {}).get('maintenance')
+  if items is None:
+    return None
+  return any(m.get('state') in _ATTENTION_STATES for m in items)
+
+
+def _maintenance_attributes(data: dict[str, Any]) -> dict[str, Any] | None:
+  items = (data.get('health') or {}).get('maintenance')
+  if items is None:
+    return None
+  due = [m for m in items if m.get('state') in _ATTENTION_STATES]
+  return {
+    'items': [m['name'] for m in due],
+    'details': [
+      f"{m['name']}: {'overdue by ' + str(-m['daysLeft']) + ' days' if m['daysLeft'] < 0 else 'due ' + m['nextDue']}"
+      for m in due
+    ],
+  }
 
 
 POD_BINARY_SENSORS: tuple[FreeSleepBinarySensorDescription, ...] = (
@@ -90,6 +137,26 @@ POD_BINARY_SENSORS: tuple[FreeSleepBinarySensorDescription, ...] = (
     icon_on='mdi:database-check',
     icon_off='mdi:database-off',
     get_value=lambda data: _service_running(data.get('server_status', {}), 'database'),
+  ),
+  FreeSleepBinarySensorDescription(
+    name='Health Problem',
+    key='health_problem',
+    translation_key='health_problem',
+    device_class=BinarySensorDeviceClass.PROBLEM,
+    icon_on='mdi:shield-alert-outline',
+    icon_off='mdi:shield-check-outline',
+    get_value=_health_problem,
+    get_attributes=_health_attributes,
+  ),
+  FreeSleepBinarySensorDescription(
+    name='Maintenance Due',
+    key='maintenance_due',
+    translation_key='maintenance_due',
+    device_class=BinarySensorDeviceClass.PROBLEM,
+    icon_on='mdi:wrench-clock',
+    icon_off='mdi:wrench-check-outline',
+    get_value=_maintenance_due,
+    get_attributes=_maintenance_attributes,
   ),
 )
 
@@ -210,6 +277,14 @@ class FreeSleepBinarySensor(
     """
     if self.entity_description.get_value:
       return self.entity_description.get_value(self.coordinator.data)
+
+    return None
+
+  @property
+  def extra_state_attributes(self) -> dict[str, Any] | None:
+    """Extra details (Pod health issues, which maintenance is due)."""
+    if self.entity_description.get_attributes:
+      return self.entity_description.get_attributes(self.coordinator.data)
 
     return None
 
